@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchains and isolate
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            build-essential pkg-config libcap-dev libsystemd-dev libseccomp-dev \
+            pypy3 openjdk-21-jdk-headless
+          git clone https://github.com/ioi/isolate.git /tmp/isolate
+          git -C /tmp/isolate checkout --quiet ab9bd12ab3679e6e9bd7cd9997a874c1511ff31d
+          make -C /tmp/isolate -j"$(nproc)" isolate
+          sudo make -C /tmp/isolate install
+          sudo useradd --system --no-create-home isolate || true
+          echo 'isolate:2000000:100000' | sudo tee -a /etc/subuid /etc/subgid
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      # The sandbox needs root. No cgroup keeper on a runner, so memory is
+      # limited by rlimit here; the fleet hosts run with cgroups.
+      - run: sudo -E env "PATH=$PATH" CPJUDGE_CGROUPS=0 uv run pytest -q
