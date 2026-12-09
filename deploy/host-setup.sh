@@ -15,7 +15,8 @@ CPJUDGE_REF="${CPJUDGE_REF:-main}"
 ISOLATE_COMMIT="${ISOLATE_COMMIT:-ab9bd12ab3679e6e9bd7cd9997a874c1511ff31d}"
 REGION="${REGION:-ap-south-1}"
 ACCOUNT="${ACCOUNT:-362249012864}"
-API_URL="${API_URL:-https://api.amsaccess.com}"
+# Set API_URL to an empty string to judge without reporting (host tests).
+API_URL="${API_URL-https://api.amsaccess.com}"
 Q="https://sqs.${REGION}.amazonaws.com/${ACCOUNT}"
 # Priority order: scored submissions, then runs and builds, then rejudges.
 QUEUES="${QUEUES:-$Q/cp-submit,$Q/cp-evaluation,$Q/cp-rejudge}"
