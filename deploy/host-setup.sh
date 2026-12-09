@@ -11,7 +11,7 @@
 # control-plane key is read from SSM.
 set -euxo pipefail
 
-CPJUDGE_REF="${CPJUDGE_REF:-main}"
+CPJUDGE_REF="${CPJUDGE_REF:-claude/cxxprobe-review-merge-4g5xuu}"
 ISOLATE_COMMIT="${ISOLATE_COMMIT:-ab9bd12ab3679e6e9bd7cd9997a874c1511ff31d}"
 REGION="${REGION:-ap-south-1}"
 ACCOUNT="${ACCOUNT:-362249012864}"
@@ -48,9 +48,12 @@ isolate --cg --box-id=0 --cleanup
 echo "── cp-judge: the worker ──────────────────────────────"
 command -v uv >/dev/null || curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
 rm -rf /opt/cp-judge
-git clone --depth 1 --branch "$CPJUDGE_REF" \
-  https://github.com/Algorithms-Mathematics-Society/cp-judge.git /opt/cp-judge
+# CPJUDGE_REF may be a branch, a tag or a full commit id; fetching by name
+# works for all three, so the fleet can pin an exact commit.
+git init -q /opt/cp-judge
 cd /opt/cp-judge
+git fetch -q --depth 1 https://github.com/Algorithms-Mathematics-Society/cp-judge.git "$CPJUDGE_REF"
+git checkout -q FETCH_HEAD
 uv sync --frozen --no-dev
 
 echo "── cp-judge: secrets ─────────────────────────────────"
